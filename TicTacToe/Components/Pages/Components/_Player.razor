@@ -1,0 +1,59 @@
+﻿<li class="@(IsActive ? "active" : null)">
+    <span class="player">
+        @if (!IsEditing)
+        {
+            <span class="player-name">@PlayerName</span>
+        }
+        else
+        {
+            <input type="text"
+                   required
+                   value="@PlayerName"
+                   @onchange="(args) => HandlePlayerNameChange(args,Symbol)" />
+        }
+        <span class="player-symbol">@Symbol</span>
+    </span>
+    <button @onclick="HandleEditClick">"@BtnCaption"</button>
+</li>
+
+@code {
+    [Parameter]
+    public string PlayerName { get; set; } 
+
+    [Parameter]
+    public string Symbol { get; set; }
+
+    [Parameter]
+    public bool IsActive { get; set; }
+
+    [Parameter]
+    public EventCallback<(string, string)> OnChangeName { get; set; }
+
+
+
+    public bool IsEditing = false;
+    public string BtnCaption = "Edit";
+
+
+    private void HandleEditClick(MouseEventArgs args)
+    {
+        if (!IsEditing)
+        {
+            IsEditing = true;
+            BtnCaption = "Save";
+        }
+        else
+        {
+            IsEditing = false;
+            BtnCaption = "Edit";
+        }
+    }
+
+    private async Task HandlePlayerNameChange(ChangeEventArgs args, string Symbol)
+    {
+        var name = args.Value?.ToString()?.ToUpper()??"";
+        await OnChangeName.InvokeAsync((Symbol, name));
+    }
+
+
+}

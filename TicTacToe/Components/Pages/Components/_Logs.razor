@@ -1,0 +1,12 @@
+﻿<ol id="log">
+    @foreach (var turn in Turns)
+    {
+        <li> @turn.Player selected (@turn.Row,@turn.Col)</li>
+    }
+</ol>
+
+@code {
+    [Parameter]
+    public List<(string Player, int Row, int Col)> Turns { get; set; }
+
+}

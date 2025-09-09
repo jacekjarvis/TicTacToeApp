@@ -1,0 +1,153 @@
+﻿@page "/"
+@using System.Text.Json;
+@using Models
+
+<PageTitle>Tic Tac Toe</PageTitle>
+
+<header>
+    <img src="/pics/game-logo.png" alt="Hand-drawn Tic-Tac-Toe game board logo" />
+    <h1>TicTacToe</h1>
+</header>
+
+<main>
+    <div id="game-container">
+        <ol id="players" class="highlight-player">
+            <_Player PlayerName="@Players[0].Name" Symbol="X" IsActive="@(ActivePlayer == "X")" OnChangeName="HandlePlayerNameChange"> </_Player>
+            <_Player PlayerName="@Players[1].Name" Symbol="O" IsActive="@(ActivePlayer == "O")" OnChangeName="HandlePlayerNameChange"> </_Player>
+        </ol>
+        <_GameBoard Board="GameBoard" OnSelectSquare="HandleSelectedSquare"></_GameBoard>
+        @if (Winner != null || HasDraw)
+        {
+            <_GameOver Winner=@Winner OnRestart="HandleRestart"></_GameOver>
+        }
+    </div>
+    <_Logs Turns="GameTurns"></_Logs>
+</main>
+
+
+
+@code {
+    public List<(string Symbol, string Name)> Players { get; set; } = new()
+    {
+        ("X", "Player 1"),
+        ("O", "Player 2")
+    };
+
+    public string[,] InitialGameBoard = new string[3, 3]
+    {
+        { null, null, null },
+        { null, null, null },
+        { null, null, null }
+    };
+
+    public string[,] GameBoard = new string[3, 3];
+    public string? ActivePlayer = "X";
+    public List<(string Player, int Row, int Col)> GameTurns = new();
+    public WinningCombinations WinningsData;
+    public string? Winner;
+    public bool HasDraw;
+
+
+    protected override void OnInitialized()
+    {
+        GameBoard = CopyBoard(InitialGameBoard);
+        LoadWinningCombinations();
+    }
+
+    private string[,] CopyBoard(string[,] source)
+    {
+        string[,] target = new string[3, 3];
+        for (int r = 0; r < 3; r++)
+        {
+            for (int c = 0; c < 3; c++)
+            {
+                target[r, c] = source[r, c];
+            }
+        }
+        return target;
+    }
+
+    private void LoadWinningCombinations()
+    {
+        string filePath = "Utils/winning-combinations.json"; //Put this Path in a Utils file
+        string jsonString = File.ReadAllText(filePath);
+
+        WinningsData = JsonSerializer.Deserialize<WinningCombinations>(jsonString);
+    }
+
+    private string DeriveActivePlayer()
+    {
+        var currentPlayer = "X";
+        if (GameTurns.Count > 0 && GameTurns[0].Player == "X")
+        {
+            currentPlayer = "O";
+        }
+        return currentPlayer;
+    }
+
+    private void UpdateGameBoard()
+    {
+        GameBoard[GameTurns[0].Row, GameTurns[0].Col] = GameTurns[0].Player;
+    }
+
+    private void HandleSelectedSquare((int Row, int Col) selectedSquare)
+    {
+        GameTurns.Insert(0, (ActivePlayer, selectedSquare.Row, selectedSquare.Col));
+        ActivePlayer = DeriveActivePlayer();
+
+        UpdateGameBoard();
+        DeriveWinner();
+        HasDraw = GameTurns.Count == 9 && Winner == null;
+    }
+
+    protected void HandlePlayerNameChange((string Symbol, string Name) playerInfo)
+    {
+        var index = Players.FindIndex(x => x.Symbol == playerInfo.Symbol);
+        if (index != -1)
+        {
+            var player = Players[index];
+            player.Name = playerInfo.Name;
+            Players[index] = player;
+        }
+    }
+
+    private void HandleRestart()
+    {
+        GameTurns.Clear();
+
+        //Set Winner and Draw To False
+        Winner = null;
+        HasDraw = false;
+
+        //Clear over the Board
+        GameBoard = CopyBoard(InitialGameBoard);
+
+        //Switch PlayerNames
+        (string Symbol, string Name) player1 = ("X", Players[1].Name);
+        (string Symbol, string Name) player2 = ("O", Players[0].Name);
+
+        Players[0] = player1;
+        Players[1] = player2;
+
+        //Reset the Active Player
+        ActivePlayer = "X";
+    }
+
+    private void DeriveWinner()
+    {
+        foreach (var combination in WinningsData.Winnings)
+        {
+            var firstSquareSymbol = GameBoard[combination[0].Row, combination[0].Column];
+            var secondSquareSymbol = GameBoard[combination[1].Row, combination[1].Column];
+            var thirdSquareSymbol = GameBoard[combination[2].Row, combination[2].Column];
+
+            if (firstSquareSymbol != null && firstSquareSymbol.Equals(secondSquareSymbol) && firstSquareSymbol.Equals(thirdSquareSymbol))
+            {
+                Winner = Players.FirstOrDefault(x => x.Symbol==firstSquareSymbol).Name;
+            }
+        }
+    }
+
+
+
+}
